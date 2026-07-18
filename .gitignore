@@ -65,6 +65,7 @@ htmlcov/
 # macOS
 .DS_Store
 
+
 # Windows
 Thumbs.db
 
@@ -82,3 +83,10 @@ Thumbs.db
 
 # Cache
 .cache/
+
+# ML Models
+*.h5
+*.hdf5
+*.pt
+*.pth
+*.ckpt
