@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% from "shared/_macros.html" import grade_badge, severity_dots, status_badge %}
+{% block title %}Screener dashboard — PerceptronCare{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+  <div>
+    <h1 class="page-title">Hello, {{ current_user.full_name.split()[0] }}</h1>
+    <p class="page-sub">Your screening activity at practice <span class="mono">{{ current_user.practice_id }}</span></p>
+  </div>
+  <a class="btn btn-amber" href="{{ url_for('healthworker.screening_new') }}">+ New screening</a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3"><div class="card stat-card">
+    <span class="stat-label"><span class="ring"></span>Screenings</span>
+    <span class="stat-number">{{ total_screenings }}</span>
+  </div></div>
+  <div class="col-6 col-lg-3"><div class="card stat-card">
+    <span class="stat-label"><span class="ring"></span>Patients registered</span>
+    <span class="stat-number">{{ total_patients }}</span>
+  </div></div>
+  <div class="col-6 col-lg-3"><div class="card stat-card">
+    <span class="stat-label"><span class="ring red"></span>Referable DR found</span>
+    <span class="stat-number">{{ referable }}</span>
+  </div></div>
+  <div class="col-6 col-lg-3"><div class="card stat-card">
+    <span class="stat-label"><span class="ring amber"></span>Awaiting doctor review</span>
+    <span class="stat-number">{{ pending }}</span>
+  </div></div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-7">
+    <div class="card h-100"><div class="card-header">Screenings — last 14 days</div>
+      <div class="card-body"><canvas data-chart="line" height="110"
+        data-labels='{{ daily_labels | tojson }}' data-values='{{ daily_series | tojson }}'></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card h-100"><div class="card-header">Disease status profile</div>
+      <div class="card-body"><canvas data-chart="doughnut" height="180"
+        data-labels='{{ grade_labels | tojson }}' data-values='{{ grade_series | tojson }}'></canvas></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card"><div class="card-header">Recent screenings</div>
+      <div class="table-responsive"><table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Patient</th><th>Result</th><th>Severity</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        {% for s in recent %}
+          <tr>
+            <td>{{ s.patient.full_name }}<br><span class="mono text-muted">{{ s.patient.patient_code }}</span></td>
+            <td>{{ grade_badge(s.overall_grade) }}</td>
+            <td>{{ severity_dots(s.overall_grade) }}</td>
+            <td>{{ status_badge(s.status) }}</td>
+            <td><a class="btn btn-sm btn-outline-primary" href="{{ url_for('healthworker.screening_detail', screening_id=s.id) }}">Open</a></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" class="text-muted py-4 text-center">No screenings yet — run your first one to see results here.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card"><div class="card-header">Upcoming appointments</div>
+      <ul class="list-group list-group-flush">
+        {% for a in upcoming %}
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <div>{{ a.patient.full_name }} → Dr {{ a.doctor.full_name }}<br>
+              <span class="text-muted small">{{ a.date.strftime('%a %d %b') }} · {{ a.time.strftime('%H:%M') }}</span></div>
+            {{ status_badge(a.status) }}
+          </li>
+        {% else %}
+          <li class="list-group-item text-muted text-center py-4">No upcoming appointments.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% endblock %}

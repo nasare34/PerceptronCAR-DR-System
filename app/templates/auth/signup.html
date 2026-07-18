@@ -1,0 +1,40 @@
+{% extends "auth/base_auth.html" %}
+{% block title %}Health worker signup — PerceptronCare{% endblock %}
+{% block panel %}
+<h2 class="mb-1" style="font-size:1.35rem">Health worker account</h2>
+<p class="text-muted mb-4">For screeners capturing and uploading retinal images.</p>
+
+<form method="post" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="mb-3">
+    <label class="form-label">Full name</label>
+    <input class="form-control" name="full_name" required value="{{ request.form.full_name or '' }}">
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Email</label>
+    <input class="form-control" type="email" name="email" required value="{{ request.form.email or '' }}">
+  </div>
+  <div class="row">
+    <div class="col-6 mb-3">
+      <label class="form-label">Practice ID</label>
+      <input class="form-control mono" name="practice_id" placeholder="e.g. GH-ACC-014" required
+             value="{{ request.form.practice_id or '' }}">
+    </div>
+    <div class="col-6 mb-3">
+      <label class="form-label">Phone</label>
+      <input class="form-control" name="phone" value="{{ request.form.phone or '' }}">
+    </div>
+  </div>
+  <div class="mb-3">
+    <label class="form-label">Password <span class="text-muted small">(min. 10 characters)</span></label>
+    <input class="form-control" type="password" name="password" minlength="10" required>
+  </div>
+  <div class="mb-4">
+    <label class="form-label">Confirm password</label>
+    <input class="form-control" type="password" name="confirm_password" required>
+  </div>
+  <button class="btn btn-primary w-100">Create account</button>
+</form>
+<p class="small text-muted mt-3">Already registered? <a href="{{ url_for('auth.login') }}">Sign in</a> ·
+Doctor? <a href="{{ url_for('auth.signup_doctor') }}">Use the doctor form</a></p>
+{% endblock %}

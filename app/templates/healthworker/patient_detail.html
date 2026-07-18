@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from "shared/_macros.html" import grade_badge, severity_dots, status_badge %}
+{% block title %}{{ patient.full_name }} — PerceptronCare{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+  <div>
+    <h1 class="page-title">{{ patient.full_name }}</h1>
+    <p class="page-sub"><span class="mono">{{ patient.patient_code }}</span> ·
+      {{ patient.age ~ ' yrs' if patient.age else 'age unknown' }} · {{ patient.gender or '—' }}{{ ' · ' ~ patient.country if patient.country }}</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-primary" href="{{ url_for('healthworker.patient_edit', patient_id=patient.id) }}">Edit details</a>
+    <a class="btn btn-amber" href="{{ url_for('healthworker.screening_new', patient_id=patient.id) }}">New screening</a>
+    <a class="btn btn-outline-primary" href="{{ url_for('healthworker.appointment_new') }}">Book appointment</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4"><div class="card p-3 h-100">
+    <h6 class="text-uppercase text-muted small">Diabetes profile</h6>
+    <div>{{ patient.diabetes_type or 'Type not recorded' }}
+      {{ '· ' ~ patient.years_with_diabetes ~ ' yrs' if patient.years_with_diabetes is not none else '' }}
+      {{ '· on insulin' if patient.on_insulin else '' }}</div>
+    <div class="text-muted small mt-1">HbA1c {{ patient.hba1c ~ '%' if patient.hba1c else '—' }} ·
+      Glucose {{ patient.blood_glucose ~ ' mmol/L' if patient.blood_glucose else '—' }}</div>
+  </div></div>
+  <div class="col-md-4"><div class="card p-3 h-100">
+    <h6 class="text-uppercase text-muted small">Vitals</h6>
+    <div>BP {{ patient.systolic_bp ~ '/' ~ patient.diastolic_bp if patient.systolic_bp else '—' }} ·
+      BMI {{ patient.bmi or '—' }}</div>
+    <div class="text-muted small mt-1">VA L {{ patient.visual_acuity_left or '—' }} · R {{ patient.visual_acuity_right or '—' }}</div>
+  </div></div>
+  <div class="col-md-4"><div class="card p-3 h-100">
+    <h6 class="text-uppercase text-muted small">Contact</h6>
+    <div>{{ patient.phone or 'No phone' }}</div>
+    <div class="text-muted small mt-1">{{ patient.address or '—' }}</div>
+  </div></div>
+</div>
+
+<div class="card mb-4"><div class="card-header">Screening history</div>
+<div class="table-responsive"><table class="table table-hover align-middle mb-0">
+  <thead><tr><th>Date</th><th>Left</th><th>Right</th><th>Overall</th><th>Severity</th><th>Source</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for s in screenings %}
+    <tr>
+      <td>{{ s.created_at.strftime('%d %b %Y') }}</td>
+      <td>{{ grade_badge(s.left_grade) }}</td>
+      <td>{{ grade_badge(s.right_grade) }}</td>
+      <td>{{ grade_badge(s.overall_grade) }}</td>
+      <td>{{ severity_dots(s.overall_grade) }}</td>
+      <td><span class="badge text-bg-{{ 'info' if s.source == 'edge' else 'light' }}">{{ s.source }}</span></td>
+      <td>{{ status_badge(s.status) }}</td>
+      <td><a class="btn btn-sm btn-outline-primary" href="{{ url_for('healthworker.screening_detail', screening_id=s.id) }}">Open</a></td>
+    </tr>
+  {% else %}
+    <tr><td colspan="8" class="text-center text-muted py-4">No screenings for this patient yet.</td></tr>
+  {% endfor %}
+  </tbody></table></div>
+</div>
+
+<div class="card"><div class="card-header">Appointments</div>
+<ul class="list-group list-group-flush">
+  {% for a in appointments %}
+    <li class="list-group-item d-flex justify-content-between">
+      <span>{{ a.date.strftime('%d %b %Y') }} {{ a.time.strftime('%H:%M') }} — Dr {{ a.doctor.full_name }}
+        <span class="text-muted small">({{ a.reason or 'no reason given' }})</span></span>
+      {{ status_badge(a.status) }}
+    </li>
+  {% else %}
+    <li class="list-group-item text-muted text-center py-3">No appointments booked.</li>
+  {% endfor %}
+</ul></div>
+{% endblock %}

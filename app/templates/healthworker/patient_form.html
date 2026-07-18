@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit patient' if patient else 'Register patient' }} — PerceptronCare{% endblock %}
+{% block content %}
+<h1 class="page-title">{{ 'Edit patient' if patient else 'Register patient' }}</h1>
+<p class="page-sub">Vitals recorded here appear on every screening report for this patient.</p>
+
+<form method="post" class="card p-4" style="max-width:880px">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <h6 class="text-uppercase text-muted small mb-3">Identity</h6>
+  <div class="row">
+    <div class="col-md-6 mb-3"><label class="form-label">Full name *</label>
+      <input class="form-control" name="full_name" required value="{{ patient.full_name if patient else '' }}"></div>
+    <div class="col-md-3 mb-3"><label class="form-label">Date of birth</label>
+      <input class="form-control" type="date" name="date_of_birth"
+             value="{{ patient.date_of_birth.isoformat() if patient and patient.date_of_birth else '' }}"></div>
+    <div class="col-md-3 mb-3"><label class="form-label">Gender</label>
+      <select class="form-select" name="gender">
+        {% for g in ['', 'Female', 'Male', 'Other'] %}
+          <option value="{{ g }}" {{ 'selected' if patient and patient.gender == g }}>{{ g or '—' }}</option>
+        {% endfor %}
+      </select></div>
+    <div class="col-md-4 mb-3"><label class="form-label">Phone</label>
+      <input class="form-control" name="phone" value="{{ patient.phone if patient else '' }}"></div>
+    <div class="col-md-4 mb-3"><label class="form-label">National ID</label>
+      <input class="form-control" name="national_id" value="{{ patient.national_id if patient else '' }}"></div>
+    <div class="col-md-4 mb-3"><label class="form-label">Country / nationality</label>
+      <input class="form-control" name="country" list="country-list"
+             value="{{ patient.country if patient else '' }}" placeholder="e.g. Ghana">
+      <datalist id="country-list">
+        {% for c in ['Ghana', 'Nigeria', 'Kenya', 'South Africa', 'Ethiopia', 'Tanzania',
+                     'Uganda', 'Côte d\'Ivoire', 'Senegal', 'Cameroon', 'India', 'Bangladesh',
+                     'Pakistan', 'Indonesia', 'Philippines', 'Brazil', 'Mexico', 'Other'] %}
+          <option value="{{ c }}">
+        {% endfor %}
+      </datalist></div>
+    <div class="col-md-4 mb-3"><label class="form-label">Address</label>
+      <input class="form-control" name="address" value="{{ patient.address if patient else '' }}"></div>
+  </div>
+
+  <h6 class="text-uppercase text-muted small mb-3 mt-2">Diabetes profile & vitals</h6>
+  <div class="row">
+    <div class="col-md-3 mb-3"><label class="form-label">Diabetes type</label>
+      <select class="form-select" name="diabetes_type">
+        {% for t in ['', 'Type 1', 'Type 2', 'Gestational'] %}
+          <option value="{{ t }}" {{ 'selected' if patient and patient.diabetes_type == t }}>{{ t or '—' }}</option>
+        {% endfor %}
+      </select></div>
+    <div class="col-md-3 mb-3"><label class="form-label">Years with diabetes</label>
+      <input class="form-control" type="number" min="0" name="years_with_diabetes"
+             value="{{ patient.years_with_diabetes if patient and patient.years_with_diabetes is not none else '' }}"></div>
+    <div class="col-md-3 mb-3"><label class="form-label">HbA1c (%)</label>
+      <input class="form-control" type="number" step="0.1" name="hba1c"
+             value="{{ patient.hba1c if patient and patient.hba1c is not none else '' }}"></div>
+    <div class="col-md-3 mb-3"><label class="form-label">Blood glucose (mmol/L)</label>
+      <input class="form-control" type="number" step="0.1" name="blood_glucose"
+             value="{{ patient.blood_glucose if patient and patient.blood_glucose is not none else '' }}"></div>
+    <div class="col-md-3 mb-3"><label class="form-label">Systolic BP</label>
+      <input class="form-control" type="number" name="systolic_bp"
+             value="{{ patient.systolic_bp if patient and patient.systolic_bp is not none else '' }}"></div>
+    <div class="col-md-3 mb-3"><label class="form-label">Diastolic BP</label>
+      <input class="form-control" type="number" name="diastolic_bp"
+             value="{{ patient.diastolic_bp if patient and patient.diastolic_bp is not none else '' }}"></div>
+    <div class="col-md-3 mb-3"><label class="form-label">Weight (kg)</label>
+      <input class="form-control" type="number" step="0.1" name="weight_kg"
+             value="{{ patient.weight_kg if patient and patient.weight_kg is not none else '' }}"></div>
+    <div class="col-md-3 mb-3"><label class="form-label">Height (cm)</label>
+      <input class="form-control" type="number" step="0.1" name="height_cm"
+             value="{{ patient.height_cm if patient and patient.height_cm is not none else '' }}"></div>
+    <div class="col-md-3 mb-3"><label class="form-label">Visual acuity — left</label>
+      <input class="form-control" name="visual_acuity_left" placeholder="e.g. 6/12"
+             value="{{ patient.visual_acuity_left if patient else '' }}"></div>
+    <div class="col-md-3 mb-3"><label class="form-label">Visual acuity — right</label>
+      <input class="form-control" name="visual_acuity_right" placeholder="e.g. 6/9"
+             value="{{ patient.visual_acuity_right if patient else '' }}"></div>
+    <div class="col-md-6 mb-3 d-flex align-items-end">
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" name="on_insulin" id="on_insulin"
+               {{ 'checked' if patient and patient.on_insulin }}>
+        <label class="form-check-label" for="on_insulin">Currently on insulin</label>
+      </div></div>
+    <div class="col-md-6 mb-3"><label class="form-label">Medications</label>
+      <textarea class="form-control" name="medications" rows="2">{{ patient.medications if patient else '' }}</textarea></div>
+    <div class="col-md-6 mb-3"><label class="form-label">Notes</label>
+      <textarea class="form-control" name="notes" rows="2">{{ patient.notes if patient else '' }}</textarea></div>
+  </div>
+
+  <div class="d-flex gap-2">
+    <button class="btn btn-primary">{{ 'Save changes' if patient else 'Register patient' }}</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('healthworker.patients') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

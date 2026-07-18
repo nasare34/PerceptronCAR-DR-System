@@ -1,0 +1,22 @@
+# ---- Web application (Flask) ----
+Flask==3.0.3
+Flask-SQLAlchemy==3.1.1
+Flask-Login==0.6.3
+Flask-WTF==1.2.1
+Flask-Limiter==3.8.0
+email-validator==2.2.0
+python-dotenv==1.0.1
+Pillow==10.4.0
+reportlab==4.2.2
+requests==2.32.3
+
+# ---- Inference microservice (FastAPI) ----
+fastapi==0.115.0
+uvicorn[standard]==0.30.6
+python-multipart==0.0.9
+
+# ---- Machine learning ----
+# TensorFlow is only required on the machine that actually runs the model
+# (either the Flask app in MODEL_MODE=local, or the FastAPI service).
+tensorflow==2.16.1
+numpy==1.26.4

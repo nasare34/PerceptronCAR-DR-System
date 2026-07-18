@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "shared/_macros.html" import status_badge %}
+{% block title %}Appointments — PerceptronCare{% endblock %}
+{% block content %}
+<h1 class="page-title">Your appointments</h1>
+<p class="page-sub">Bookings made by health workers on your schedule</p>
+
+<div class="card">
+  <div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr>
+      <th>Date & time</th><th>Patient</th><th>Booked by</th><th>Reason</th>
+      <th>Urgency</th><th>Status</th><th style="min-width: 300px;">Actions</th>
+    </tr></thead>
+    <tbody>
+    {% for a in appointments %}
+      <tr class="{{ 'table-warning' if a.date == today and a.status in ('requested', 'confirmed') }}">
+        <td class="mono small">{{ a.date.strftime('%d %b %Y') }}<br>{{ a.time.strftime('%H:%M') }}</td>
+        <td>{{ a.patient.full_name }}<br><span class="mono text-muted small">{{ a.patient.patient_code }}</span></td>
+        <td class="small">{{ a.booked_by.full_name if a.booked_by else '—' }}</td>
+        <td class="small">
+          {{ a.reason or '—' }}
+          {% if a.screening %}
+            <br><a class="small" href="{{ url_for('doctor.screening_detail', screening_id=a.screening_id) }}">
+              Screening {{ a.screening.reference }}</a>
+          {% endif %}
+          {% if a.doctor_comment %}<br><span class="text-muted">Your note: {{ a.doctor_comment }}</span>{% endif %}
+        </td>
+        <td class="small">{{ a.urgency }}</td>
+        <td>{{ status_badge(a.status) }}</td>
+        <td>
+          {% if a.status in ('requested', 'confirmed') %}
+          <form method="post" action="{{ url_for('doctor.appointment_status', appt_id=a.id) }}"
+                class="d-flex gap-1 flex-wrap">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input class="form-control form-control-sm" style="max-width: 150px;"
+                   name="comment" placeholder="Comment (optional)">
+            {% if a.status == 'requested' %}
+              <button class="btn btn-sm btn-primary" name="status" value="confirmed">Confirm</button>
+            {% else %}
+              <button class="btn btn-sm btn-success" name="status" value="completed">Complete</button>
+            {% endif %}
+            <button class="btn btn-sm btn-outline-danger" name="status" value="cancelled">Cancel</button>
+          </form>
+          {% else %}<span class="text-muted small">—</span>{% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="7" class="text-muted text-center py-4">No appointments yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

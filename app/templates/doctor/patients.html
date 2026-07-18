@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "shared/_macros.html" import grade_badge %}
+{% block title %}Patients — PerceptronCare{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+  <div>
+    <h1 class="page-title">Patients</h1>
+    <p class="page-sub">All patients registered on the platform</p>
+  </div>
+  <form class="d-flex gap-2" method="get">
+    <input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Name or patient code">
+    <button class="btn btn-outline-primary">Search</button>
+  </form>
+</div>
+
+<div class="card">
+  <div class="table-responsive"><table class="table table-hover align-middle mb-0">
+    <thead><tr>
+      <th>Patient</th><th>Age / Sex</th><th>Diabetes</th><th>Last result</th>
+      <th>Screenings</th><th></th>
+    </tr></thead>
+    <tbody>
+    {% for p in patients %}
+      {% set last = (p.screenings | sort(attribute='created_at', reverse=true) | first) %}
+      <tr>
+        <td>{{ p.full_name }}<br><span class="mono text-muted small">{{ p.patient_code }}</span></td>
+        <td class="small">{{ p.age or '—' }} / {{ p.gender or '—' }}</td>
+        <td class="small">{{ p.diabetes_type or '—' }}</td>
+        <td>{{ grade_badge(last.overall_grade) if last else '—' }}</td>
+        <td class="small">{{ p.screenings.count() }}</td>
+        <td><a class="btn btn-sm btn-outline-primary"
+               href="{{ url_for('doctor.patient_history', patient_id=p.id) }}">History</a></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="6" class="text-muted text-center py-4">No patients found.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

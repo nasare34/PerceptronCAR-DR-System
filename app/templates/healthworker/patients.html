@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Patients — PerceptronCare{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+  <div><h1 class="page-title">Patients</h1><p class="page-sub">Registered patients across your practice</p></div>
+  <a class="btn btn-amber" href="{{ url_for('healthworker.patient_new') }}">+ Register patient</a>
+</div>
+
+<form class="mb-3" method="get">
+  <div class="input-group" style="max-width:420px">
+    <input class="form-control" name="q" value="{{ q }}" placeholder="Search name, code or phone">
+    <button class="btn btn-outline-primary">Search</button>
+  </div>
+</form>
+
+<div class="card"><div class="table-responsive">
+<table class="table table-hover align-middle mb-0">
+  <thead><tr><th>Code</th><th>Name</th><th>Age</th><th>Diabetes</th><th>Last HbA1c</th><th>Screenings</th><th></th></tr></thead>
+  <tbody>
+  {% for p in patients %}
+    <tr>
+      <td class="mono">{{ p.patient_code }}</td>
+      <td>{{ p.full_name }}</td>
+      <td>{{ p.age or '—' }}</td>
+      <td>{{ p.diabetes_type or '—' }}</td>
+      <td>{{ p.hba1c ~ '%' if p.hba1c else '—' }}</td>
+      <td>{{ p.screenings.count() }}</td>
+      <td class="text-end">
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('healthworker.patient_detail', patient_id=p.id) }}">Open</a>
+        <a class="btn btn-sm btn-amber" href="{{ url_for('healthworker.screening_new', patient_id=p.id) }}">Screen</a>
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="7" class="text-center text-muted py-4">No patients found. Register the first patient to start screening.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div></div>
+{% endblock %}

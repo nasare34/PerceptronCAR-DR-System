@@ -1,0 +1,26 @@
+{% extends "auth/base_auth.html" %}
+{% block title %}Sign in — PerceptronCare{% endblock %}
+{% block panel %}
+<h2 class="mb-1" style="font-size:1.35rem">Sign in</h2>
+
+<form method="post" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="mb-3">
+    <label class="form-label" for="email">Email</label>
+    <input class="form-control" type="email" id="email" name="email" required autofocus autocomplete="username">
+  </div>
+  <div class="mb-4">
+    <label class="form-label" for="password">Password</label>
+    <input class="form-control" type="password" id="password" name="password" required autocomplete="current-password">
+  </div>
+  <button class="btn btn-primary w-100">Sign in</button>
+</form>
+
+<hr class="my-4">
+<p class="mb-1 small text-muted">New here?</p>
+<div class="d-flex gap-2">
+  <a class="btn btn-outline-primary btn-sm flex-fill" href="{{ url_for('auth.signup') }}">Register as health worker</a>
+  <a class="btn btn-outline-primary btn-sm flex-fill" href="{{ url_for('auth.signup_doctor') }}">Register as doctor</a>
+</div>
+<p class="small text-muted mt-3 mb-0">New accounts need admin approval before first sign-in.</p>
+{% endblock %}

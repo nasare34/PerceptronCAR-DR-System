@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Profile changes — PerceptronCare{% endblock %}
+{% block content %}
+<h1 class="page-title">Profile change requests</h1>
+<p class="page-sub">Users' self-service edits, held until you approve them</p>
+
+<div class="card mb-4">
+  <div class="card-header">Pending</div>
+  <div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>User</th><th>Requested changes</th><th>New photo</th>
+      <th>Submitted</th><th>Decision</th></tr></thead>
+    <tbody>
+    {% for r in pending %}
+      <tr>
+        <td>{{ r.user.full_name }}<br>
+          <span class="small text-muted">{{ r.user.email }} · {{ r.user.role }}</span></td>
+        <td class="small">
+          {% for field, value in r.changes_dict().items() %}
+            <div><span class="text-muted">{{ field.replace('_', ' ') }}:</span>
+              <s class="text-muted">{{ r.user[field] if r.user[field] else '—' }}</s>
+              → <strong>{{ value }}</strong></div>
+          {% else %}
+            <span class="text-muted">—</span>
+          {% endfor %}
+        </td>
+        <td>
+          {% if r.photo_path %}
+            <img class="avatar avatar-lg" src="{{ url_for('media', relpath=r.photo_path) }}" alt="proposed photo">
+          {% else %}<span class="text-muted small">—</span>{% endif %}
+        </td>
+        <td class="small text-muted">{{ r.created_at.strftime('%d %b %Y %H:%M') }}</td>
+        <td>
+          <form method="post" action="{{ url_for('admin.profile_request_decide', req_id=r.id) }}"
+                class="d-flex gap-1">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-sm btn-primary" name="decision" value="approve">Approve</button>
+            <button class="btn btn-sm btn-outline-danger" name="decision" value="reject">Reject</button>
+          </form>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="text-muted text-center py-4">Nothing waiting for review.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+
+<div class="card">
+  <div class="card-header">Recently decided</div>
+  <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th>User</th><th>Changes</th><th>Status</th><th>Decided by</th><th>When</th></tr></thead>
+    <tbody>
+    {% for r in decided %}
+      <tr>
+        <td class="small">{{ r.user.full_name }}</td>
+        <td class="small">{{ r.changes_dict().keys() | join(', ') }}{{ ', photo' if r.photo_path }}</td>
+        <td><span class="badge text-bg-{{ 'success' if r.status == 'approved' else 'danger' }}">{{ r.status }}</span></td>
+        <td class="small">{{ r.reviewed_by.full_name if r.reviewed_by else '—' }}</td>
+        <td class="small text-muted">{{ r.reviewed_at.strftime('%d %b %Y %H:%M') if r.reviewed_at }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="text-muted text-center py-3">No decisions yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

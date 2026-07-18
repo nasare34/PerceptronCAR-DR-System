@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "shared/_macros.html" import grade_badge, severity_dots, status_badge %}
+{% block title %}Screenings — PerceptronCare{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+  <div><h1 class="page-title">Screenings</h1><p class="page-sub">All screenings you've submitted</p></div>
+  <a class="btn btn-amber" href="{{ url_for('healthworker.screening_new') }}">+ New screening</a>
+</div>
+<div class="card"><div class="table-responsive">
+<table class="table table-hover align-middle mb-0">
+  <thead><tr><th>Ref</th><th>Date</th><th>Patient</th><th>Overall</th><th>Severity</th><th>Source</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for s in screenings %}
+    <tr>
+      <td class="mono">{{ s.reference }}</td>
+      <td>{{ s.created_at.strftime('%d %b %Y') }}</td>
+      <td>{{ s.patient.full_name }}</td>
+      <td>{{ grade_badge(s.overall_grade) }}</td>
+      <td>{{ severity_dots(s.overall_grade) }}</td>
+      <td><span class="badge text-bg-{{ 'info' if s.source == 'edge' else 'light' }}">{{ s.source }}</span></td>
+      <td>{{ status_badge(s.status) }}</td>
+      <td class="text-end">
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('healthworker.screening_detail', screening_id=s.id) }}">Open</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('healthworker.screening_report', screening_id=s.id) }}">Report</a>
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="8" class="text-center text-muted py-4">Nothing here yet.</td></tr>
+  {% endfor %}
+  </tbody></table></div></div>
+{% endblock %}

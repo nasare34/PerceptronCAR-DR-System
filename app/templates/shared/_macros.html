@@ -1,0 +1,20 @@
+{% macro grade_badge(grade) -%}
+  {% if grade %}
+    {% set meta = GRADE_META.get(grade) %}
+    <span class="badge badge-grade {{ meta.badge }}">{{ meta.label }}</span>
+  {% else %}<span class="text-muted">—</span>{% endif %}
+{%- endmacro %}
+
+{% macro severity_dots(grade) -%}
+  {% set idx = {'No_DR':'g0','Mild':'g1','Moderate':'g2','Severe':'g3','Proliferate_DR':'g4'}.get(grade, '') %}
+  <span class="severity-dots {{ idx }}" title="{{ GRADE_META.get(grade, {}).get('label', '') }}">
+    <span></span><span></span><span></span><span></span><span></span>
+  </span>
+{%- endmacro %}
+
+{% macro status_badge(status) -%}
+  {% set map = {'pending_review':'secondary','reviewed':'success','referred':'warning',
+                'requested':'secondary','confirmed':'primary','completed':'success','cancelled':'dark',
+                'pending':'secondary','accepted':'primary'} %}
+  <span class="badge text-bg-{{ map.get(status, 'secondary') }}">{{ status.replace('_', ' ') }}</span>
+{%- endmacro %}

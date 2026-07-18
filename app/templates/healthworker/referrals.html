@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "shared/_macros.html" import grade_badge, status_badge %}
+{% block title %}Referrals — PerceptronCare{% endblock %}
+{% block content %}
+<h1 class="page-title">Referrals</h1>
+<p class="page-sub">Where doctors have referred your patients on for specialist care</p>
+
+<div class="card">
+  <div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr>
+      <th>Date</th><th>Patient</th><th>Result</th><th>From</th><th>To</th>
+      <th>Urgency</th><th>Reason</th><th>Status</th><th></th>
+    </tr></thead>
+    <tbody>
+    {% for r in referrals %}
+      <tr>
+        <td class="mono small">{{ r.created_at.strftime('%d %b %y') }}</td>
+        <td>{{ r.screening.patient.full_name }}<br>
+          <span class="mono text-muted small">{{ r.screening.patient.patient_code }}</span></td>
+        <td>{{ grade_badge(r.screening.overall_grade) }}</td>
+        <td class="small">Dr {{ r.from_doctor.full_name }}</td>
+        <td class="small">Dr {{ r.to_doctor.full_name }}{{ ' · ' ~ r.to_doctor.specialty if r.to_doctor.specialty }}</td>
+        <td class="small">{{ r.urgency }}</td>
+        <td class="small">{{ r.reason | truncate(60) }}</td>
+        <td>{{ status_badge(r.status) }}</td>
+        <td><a class="btn btn-sm btn-outline-primary"
+               href="{{ url_for('healthworker.screening_detail', screening_id=r.screening_id) }}">Open</a></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="9" class="text-muted text-center py-4">
+        No referrals yet. When a doctor refers one of your patients to a
+        specialist, it will appear here.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

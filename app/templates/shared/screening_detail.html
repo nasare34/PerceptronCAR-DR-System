@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+{% from "shared/_macros.html" import grade_badge, severity_dots, status_badge %}
+{% block title %}Screening {{ s.reference }} — PerceptronCare{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+  <div>
+    <h1 class="page-title">Screening <span class="mono">{{ s.reference }}</span></h1>
+    <p class="page-sub">
+      {{ s.patient.full_name }} · <span class="mono">{{ s.patient.patient_code }}</span> ·
+      {{ s.created_at.strftime('%d %b %Y, %H:%M') }} UTC ·
+      source: {{ 'edge device' if s.source == 'edge' else 'web upload' }}
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    {{ status_badge(s.status) }}
+    <a class="btn btn-outline-primary btn-sm"
+       href="{{ url_for('healthworker.screening_report', screening_id=s.id) }}">Printable report</a>
+    <a class="btn btn-outline-primary btn-sm"
+       href="{{ url_for('healthworker.screening_report_pdf', screening_id=s.id) }}">Download PDF</a>
+    {% if view == 'healthworker' %}
+      <a class="btn btn-amber btn-sm"
+         href="{{ url_for('healthworker.appointment_new', screening_id=s.id) }}">Book appointment</a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Overall result -->
+<div class="card mb-4">
+  <div class="card-body d-flex flex-wrap align-items-center gap-3">
+    <div>
+      <div class="text-muted small mb-1">Overall screening result (worse eye)</div>
+      <div class="d-flex align-items-center gap-2">
+        {{ grade_badge(s.overall_grade) }} {{ severity_dots(s.overall_grade) }}
+      </div>
+    </div>
+    <div class="vr d-none d-md-block"></div>
+    <div class="flex-grow-1">
+      <div class="text-muted small mb-1">Recommendation</div>
+      <div>{{ s.recommendation or s.grade_meta.advice }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- Per-eye results -->
+<div class="row g-3 mb-4">
+  {% for eye, img, heat, grade in [('Left eye', s.left_image, s.left_heatmap, s.left_grade),
+                                   ('Right eye', s.right_image, s.right_heatmap, s.right_grade)] %}
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>{{ eye }}</span> {{ grade_badge(grade) }}
+      </div>
+      <div class="card-body">
+        <div class="d-flex gap-3 flex-wrap">
+          <div class="cam-pair">
+            <figure>
+              {% if img %}
+                <img class="fundus-frame" src="{{ url_for('media', relpath=img) }}" alt="{{ eye }} fundus image">
+              {% else %}
+                <div class="fundus-frame d-flex align-items-center justify-content-center text-muted small">No image</div>
+              {% endif %}
+              <figcaption>Fundus image</figcaption>
+            </figure>
+            {% if heat %}
+            <figure>
+              <img class="fundus-frame" src="{{ url_for('media', relpath=heat) }}"
+                   alt="{{ eye }} model attention heatmap">
+              <figcaption>Model focus (Grad-CAM)</figcaption>
+            </figure>
+            {% endif %}
+          </div>
+          <div class="flex-grow-1" style="min-width: 220px;">
+            <div class="text-muted small mb-2">Model confidence</div>
+            {% set conf = s.confidences('left' if eye == 'Left eye' else 'right') %}
+            {% if conf %}
+              {% for cls, prob in conf | dictsort(by='value', reverse=true) %}
+                <div class="conf-row {{ 'top' if loop.first }}">
+                  <span class="conf-label">{{ GRADE_META.get(cls, {}).get('label', cls) }}</span>
+                  <span class="conf-track"><span class="conf-fill" style="width: {{ '%.1f' | format(prob * 100) }}%;"></span></span>
+                  <span class="conf-val">{{ '%.1f' | format(prob * 100) }}%</span>
+                </div>
+              {% endfor %}
+            {% else %}
+              <span class="text-muted small">Not available.</span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="row g-3 mb-4">
+  <!-- Patient context -->
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header">Patient context</div>
+      <div class="card-body">
+        <dl class="row mb-0 small">
+          <dt class="col-6">Age / Sex</dt><dd class="col-6">{{ s.patient.age or '—' }} / {{ s.patient.gender or '—' }}</dd>
+          <dt class="col-6">Country</dt><dd class="col-6">{{ s.patient.country or '—' }}</dd>
+          <dt class="col-6">Diabetes type</dt><dd class="col-6">{{ s.patient.diabetes_type or '—' }}</dd>
+          <dt class="col-6">Years with diabetes</dt><dd class="col-6">{{ s.patient.years_with_diabetes if s.patient.years_with_diabetes is not none else '—' }}</dd>
+          <dt class="col-6">HbA1c</dt><dd class="col-6">{{ s.patient.hba1c ~ ' %' if s.patient.hba1c is not none else '—' }}</dd>
+          <dt class="col-6">Blood glucose</dt><dd class="col-6">{{ s.patient.blood_glucose ~ ' mmol/L' if s.patient.blood_glucose is not none else '—' }}</dd>
+          <dt class="col-6">Blood pressure</dt><dd class="col-6">{{ s.patient.systolic_bp ~ '/' ~ s.patient.diastolic_bp if s.patient.systolic_bp else '—' }}</dd>
+          <dt class="col-6">BMI</dt><dd class="col-6">{{ s.patient.bmi or '—' }}</dd>
+          <dt class="col-6">On insulin</dt><dd class="col-6">{{ 'Yes' if s.patient.on_insulin else 'No' }}</dd>
+          <dt class="col-6">Visual acuity L / R</dt><dd class="col-6">{{ s.patient.visual_acuity_left or '—' }} / {{ s.patient.visual_acuity_right or '—' }}</dd>
+        </dl>
+        <a class="small" href="{{ url_for('doctor.patient_history', patient_id=s.patient.id) if view == 'doctor'
+                                  else url_for('healthworker.patient_detail', patient_id=s.patient.id) }}">Full patient record →</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Doctor notes history -->
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header">Doctor review notes</div>
+      <div class="card-body">
+        {% set notes = s.doctor_notes.all() %}
+        {% if notes %}
+          {% for n in notes %}
+            <div class="border-bottom pb-2 mb-2">
+              <div class="d-flex justify-content-between">
+                <strong>Dr {{ n.doctor.full_name }}</strong>
+                <span class="text-muted small">{{ n.created_at.strftime('%d %b %Y, %H:%M') }}</span>
+              </div>
+              <div class="small mt-1">{{ n.assessment }}</div>
+              {% if n.plan %}<div class="small mt-1"><span class="text-muted">Plan:</span> {{ n.plan }}</div>{% endif %}
+              <span class="badge text-bg-{{ 'success' if n.agrees_with_ai else 'warning' }} mt-1">
+                {{ 'Agrees with AI grading' if n.agrees_with_ai else 'Disagrees with AI grading' }}
+              </span>
+            </div>
+          {% endfor %}
+        {% else %}
+          <p class="text-muted mb-0">No doctor review yet.</p>
+        {% endif %}
+
+        {% set refs = s.referrals.all() %}
+        {% if refs %}
+          <div class="mt-3">
+            <div class="text-muted small mb-1">Referrals</div>
+            {% for r in refs %}
+              <div class="small">
+                Dr {{ r.from_doctor.full_name }} → Dr {{ r.to_doctor.full_name }}
+                · {{ r.urgency }} · {{ status_badge(r.status) }}
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if view == 'doctor' %}
+<div class="row g-3">
+  <!-- Review form -->
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header">Write your review</div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('doctor.review', screening_id=s.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-3">
+            <label class="form-label">Clinical assessment *</label>
+            <textarea class="form-control" name="assessment" rows="3" required
+                      placeholder="Your interpretation of the retinal images and AI result"></textarea>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Management plan</label>
+            <textarea class="form-control" name="plan" rows="2"
+                      placeholder="e.g. repeat imaging in 3 months, optimise HbA1c, start anti-VEGF workup"></textarea>
+          </div>
+          <div class="mb-3">
+            <label class="form-label d-block">Do you agree with the AI grading?</label>
+            <div class="form-check form-check-inline">
+              <input class="form-check-input" type="radio" name="agrees_with_ai" id="agree-yes" value="yes" checked>
+              <label class="form-check-label" for="agree-yes">Yes</label>
+            </div>
+            <div class="form-check form-check-inline">
+              <input class="form-check-input" type="radio" name="agrees_with_ai" id="agree-no" value="no">
+              <label class="form-check-label" for="agree-no">No</label>
+            </div>
+          </div>
+          <button class="btn btn-primary">Save review</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Referral form -->
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header">Refer to a colleague</div>
+      <div class="card-body">
+        {% if doctors %}
+        <form method="post" action="{{ url_for('doctor.refer', screening_id=s.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-3">
+            <label class="form-label">Refer to *</label>
+            <select class="form-select" name="to_doctor_id" required>
+              <option value="">Choose a doctor…</option>
+              {% for d in doctors %}
+                <option value="{{ d.id }}">Dr {{ d.full_name }}{{ ' — ' ~ d.specialty if d.specialty }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Urgency</label>
+            <select class="form-select" name="urgency">
+              <option value="routine">Routine</option>
+              <option value="urgent" {{ 'selected' if s.overall_grade in ('Moderate', 'Severe') }}>Urgent</option>
+              <option value="emergency" {{ 'selected' if s.overall_grade == 'Proliferate_DR' }}>Emergency</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Reason *</label>
+            <textarea class="form-control" name="reason" rows="2" required
+                      placeholder="Why this patient needs the colleague's opinion"></textarea>
+          </div>
+          <button class="btn btn-outline-primary">Send referral</button>
+        </form>
+        {% else %}
+          <p class="text-muted mb-0">There are no other approved doctors on the
+            platform yet, so there's no colleague to refer to. Once your admin
+            approves another doctor's account, you'll be able to refer patients
+            to them from here.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

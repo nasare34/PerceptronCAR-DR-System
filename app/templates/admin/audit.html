@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Audit log — PerceptronCare{% endblock %}
+{% block content %}
+<h1 class="page-title">Audit log</h1>
+<p class="page-sub">Last 500 security-relevant events, newest first</p>
+
+<div class="card">
+  <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th>When (UTC)</th><th>User</th><th>Action</th><th>Detail</th><th>IP</th></tr></thead>
+    <tbody>
+    {% for log in logs %}
+      <tr>
+        <td class="mono small text-nowrap">{{ log.created_at.strftime('%d %b %Y %H:%M:%S') }}</td>
+        <td class="small">{{ log.user.full_name if log.user else 'system / device' }}</td>
+        <td><span class="mono small">{{ log.action }}</span></td>
+        <td class="small text-muted">{{ log.detail }}</td>
+        <td class="mono small">{{ log.ip or '—' }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="text-muted text-center py-4">No events logged yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

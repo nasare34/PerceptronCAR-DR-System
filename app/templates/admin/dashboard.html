@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% from "shared/_macros.html" import grade_badge %}
+{% block title %}Admin dashboard — PerceptronCare{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+  <div>
+    <h1 class="page-title">Platform overview</h1>
+    <p class="page-sub">Health-worker and doctor activity across the network</p>
+  </div>
+  <a class="btn btn-amber" href="{{ url_for('admin.user_new') }}">+ Add user</a>
+</div>
+
+<div class="row g-3 mb-4">
+  {% for key, label, ring in [('users', 'Users', ''), ('pending_approvals', 'Pending approvals', 'amber'),
+                              ('patients', 'Patients', ''), ('screenings', 'Screenings', ''),
+                              ('appointments', 'Appointments', ''), ('devices', 'Edge devices', ''),
+                              ('profile_requests', 'Profile changes', 'amber')] %}
+  <div class="col-6 col-lg-2"><div class="card stat-card">
+    <span class="stat-label"><span class="ring {{ ring }}"></span>{{ label }}</span>
+    <span class="stat-number">{{ stats[key] }}</span>
+  </div></div>
+  {% endfor %}
+</div>
+
+{% if pending_users %}
+<div class="card mb-4 border-warning">
+  <div class="card-header">Awaiting your approval</div>
+  <div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>Name</th><th>Role</th><th>Email</th><th>Credentials</th><th>Signed up</th><th></th></tr></thead>
+    <tbody>
+    {% for u in pending_users %}
+      <tr>
+        <td>{{ u.full_name }}</td>
+        <td><span class="badge text-bg-secondary">{{ u.role }}</span></td>
+        <td class="small">{{ u.email }}</td>
+        <td class="small">
+          {% if u.role == 'doctor' %}{{ u.specialty or '—' }} · licence <span class="mono">{{ u.license_number or '—' }}</span>
+          {% else %}practice <span class="mono">{{ u.practice_id or '—' }}</span>{% endif %}
+        </td>
+        <td class="small text-muted">{{ u.created_at.strftime('%d %b %Y') }}</td>
+        <td>
+          <form method="post" action="{{ url_for('admin.approve_user', user_id=u.id) }}" class="d-inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-sm btn-primary">Approve</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-7">
+    <div class="card h-100"><div class="card-header">Screenings — last 30 days</div>
+      <div class="card-body"><canvas data-chart="line" height="110"
+        data-labels='{{ daily_labels | tojson }}' data-values='{{ daily_series | tojson }}'></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card h-100"><div class="card-header">Disease status profile</div>
+      <div class="card-body"><canvas data-chart="doughnut" height="180"
+        data-labels='{{ grade_labels | tojson }}' data-values='{{ grade_series | tojson }}'></canvas></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card h-100"><div class="card-header">Health-worker productivity (screenings)</div>
+      <div class="card-body">
+        {% if hw_activity %}
+          <canvas data-chart="bar" height="160"
+            data-labels='{{ hw_activity | map(attribute=0) | list | tojson }}'
+            data-values='{{ hw_activity | map(attribute=1) | list | tojson }}'></canvas>
+        {% else %}
+          <p class="text-muted mb-0">No screenings recorded yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100"><div class="card-header">Recent activity</div>
+      <div class="card-body">
+        {% for log in recent_audit %}
+          <div class="d-flex justify-content-between border-bottom py-1 small">
+            <div><span class="mono">{{ log.action }}</span>
+              <span class="text-muted">— {{ log.detail | truncate(60) }}</span></div>
+            <span class="text-muted">{{ log.created_at.strftime('%d %b %H:%M') }}</span>
+          </div>
+        {% else %}
+          <p class="text-muted mb-0">Nothing logged yet.</p>
+        {% endfor %}
+        <a class="small d-inline-block mt-2" href="{{ url_for('admin.audit_log') }}">Full audit log →</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

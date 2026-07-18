@@ -1,0 +1,14 @@
+{% extends "base.html" if current_user.is_authenticated else "auth/base_auth.html" %}
+{% block title %}{{ code }} — PerceptronCare{% endblock %}
+{% block content %}
+<div class="text-center py-5">
+  <h1 class="display-4">{{ code }}</h1>
+  <p class="text-muted">{{ message }}</p>
+  <a class="btn btn-primary" href="{{ url_for('index') }}">Back to your dashboard</a>
+</div>
+{% endblock %}
+{% block panel %}
+<h2>{{ code }}</h2>
+<p class="text-muted">{{ message }}</p>
+<a class="btn btn-primary" href="{{ url_for('auth.login') }}">Go to sign in</a>
+{% endblock %}

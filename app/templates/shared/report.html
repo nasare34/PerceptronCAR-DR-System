@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% from "shared/_macros.html" import grade_badge, severity_dots %}
+{% block title %}Report {{ s.reference }} — PerceptronCare{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-end gap-2 no-print mb-2" style="max-width: 820px; margin: 0 auto;">
+  <a class="btn btn-primary btn-sm" href="{{ url_for('healthworker.screening_report_pdf', screening_id=s.id) }}">Download PDF</a>
+  <button class="btn btn-outline-primary btn-sm" data-print>Print</button>
+</div>
+
+<div class="report-sheet">
+  <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-3">
+    <div>
+      <div class="d-flex align-items-center gap-2">
+        <span class="brand-disc"></span>
+        <strong style="font-family: Sora, sans-serif; font-size: 1.15rem;">PerceptronCare</strong>
+      </div>
+      <div class="text-muted small">AI-assisted diabetic retinopathy screening report</div>
+    </div>
+    <div class="text-end small">
+      <div>Report ref: <span class="mono">{{ s.reference }}</span></div>
+      <div>Screened: {{ s.created_at.strftime('%d %b %Y, %H:%M') }} UTC</div>
+      <div>Generated: {{ generated_at.strftime('%d %b %Y, %H:%M') }} UTC</div>
+    </div>
+  </div>
+
+  <!-- Patient block -->
+  <h6 class="text-uppercase text-muted small mb-2">Patient</h6>
+  <div class="row small mb-3">
+    <div class="col-6">
+      <div><strong>{{ s.patient.full_name }}</strong> · <span class="mono">{{ s.patient.patient_code }}</span></div>
+      <div>Age {{ s.patient.age or '—' }} · {{ s.patient.gender or '—' }} · {{ s.patient.phone or 'no phone' }}</div>
+      <div>{{ s.patient.address or '' }}</div>
+    </div>
+    <div class="col-6">
+      <div>Diabetes: {{ s.patient.diabetes_type or '—' }}, {{ s.patient.years_with_diabetes if s.patient.years_with_diabetes is not none else '—' }} yrs · Insulin: {{ 'yes' if s.patient.on_insulin else 'no' }}</div>
+      <div>HbA1c {{ s.patient.hba1c if s.patient.hba1c is not none else '—' }} % · Glucose {{ s.patient.blood_glucose if s.patient.blood_glucose is not none else '—' }} mmol/L</div>
+      <div>BP {{ s.patient.systolic_bp ~ '/' ~ s.patient.diastolic_bp if s.patient.systolic_bp else '—' }} · BMI {{ s.patient.bmi or '—' }}</div>
+      <div>Visual acuity L {{ s.patient.visual_acuity_left or '—' }} · R {{ s.patient.visual_acuity_right or '—' }}</div>
+    </div>
+  </div>
+
+  <!-- Result block -->
+  <h6 class="text-uppercase text-muted small mb-2">AI screening result</h6>
+  <div class="d-flex align-items-center gap-2 mb-2">
+    <span>Overall (worse eye):</span> {{ grade_badge(s.overall_grade) }} {{ severity_dots(s.overall_grade) }}
+  </div>
+
+  <div class="row g-3 mb-3">
+    {% for eye, img, heat, grade in [('Left eye', s.left_image, s.left_heatmap, s.left_grade),
+                               ('Right eye', s.right_image, s.right_heatmap, s.right_grade)] %}
+    <div class="col-6">
+      <div class="border rounded p-2 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2 small">
+          <strong>{{ eye }}</strong> {{ grade_badge(grade) }}
+        </div>
+        <div class="cam-pair mb-2">
+          {% if img %}
+            <figure><img class="fundus-frame" src="{{ url_for('media', relpath=img) }}" alt="{{ eye }} fundus image">
+              <figcaption>Fundus</figcaption></figure>
+          {% endif %}
+          {% if heat %}
+            <figure><img class="fundus-frame" src="{{ url_for('media', relpath=heat) }}" alt="{{ eye }} model focus">
+              <figcaption>Model focus</figcaption></figure>
+          {% endif %}
+        </div>
+        {% set conf = s.confidences('left' if eye == 'Left eye' else 'right') %}
+        {% if conf %}
+          {% for cls, prob in conf | dictsort(by='value', reverse=true) %}
+            {% if loop.index <= 3 %}
+            <div class="conf-row {{ 'top' if loop.first }}">
+              <span class="conf-label">{{ GRADE_META.get(cls, {}).get('label', cls) }}</span>
+              <span class="conf-track"><span class="conf-fill" style="width: {{ '%.1f' | format(prob * 100) }}%;"></span></span>
+              <span class="conf-val">{{ '%.1f' | format(prob * 100) }}%</span>
+            </div>
+            {% endif %}
+          {% endfor %}
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <h6 class="text-uppercase text-muted small mb-2">Recommendation</h6>
+  <p class="small">{{ s.recommendation or s.grade_meta.advice }}</p>
+
+  {% set notes = s.doctor_notes.all() %}
+  {% if notes %}
+    <h6 class="text-uppercase text-muted small mb-2">Doctor review</h6>
+    {% for n in notes %}
+      <div class="small mb-2">
+        <strong>Dr {{ n.doctor.full_name }}</strong>
+        <span class="text-muted">— {{ n.created_at.strftime('%d %b %Y') }}
+          · {{ 'agrees' if n.agrees_with_ai else 'disagrees' }} with AI grading</span>
+        <div>{{ n.assessment }}</div>
+        {% if n.plan %}<div><em>Plan:</em> {{ n.plan }}</div>{% endif %}
+      </div>
+    {% endfor %}
+  {% endif %}
+
+  <div class="border-top pt-2 mt-3 text-muted" style="font-size: 0.72rem;">
+    Screened by {{ s.healthworker.full_name if s.healthworker else 'edge device' }}
+    {{ '· practice ' ~ s.healthworker.practice_id if s.healthworker and s.healthworker.practice_id }}.
+    This AI-generated grading is a screening aid and does not replace examination by a qualified
+    ophthalmologist. Grades follow the international DR severity scale.
+  </div>
+</div>
+{% endblock %}

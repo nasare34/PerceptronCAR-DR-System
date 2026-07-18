@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% from "shared/_macros.html" import grade_badge, status_badge %}
+{% block title %}Referrals — PerceptronCare{% endblock %}
+{% block content %}
+<h1 class="page-title">Referrals</h1>
+<p class="page-sub">Cases shared between doctors on the platform</p>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card h-100"><div class="card-header">Incoming — referred to you</div>
+      <div class="card-body">
+        {% for r in incoming %}
+          <div class="border-bottom py-3">
+            <div class="d-flex justify-content-between align-items-start">
+              <div>
+                <strong>{{ r.screening.patient.full_name }}</strong>
+                {{ grade_badge(r.screening.overall_grade) }}
+                <div class="small text-muted">
+                  From Dr {{ r.from_doctor.full_name }} · {{ r.created_at.strftime('%d %b %Y') }} ·
+                  urgency: {{ r.urgency }}
+                </div>
+                <div class="small mt-1">{{ r.reason }}</div>
+              </div>
+              <div class="text-end">{{ status_badge(r.status) }}</div>
+            </div>
+            <div class="d-flex gap-2 mt-2">
+              <a class="btn btn-sm btn-outline-primary"
+                 href="{{ url_for('doctor.screening_detail', screening_id=r.screening_id) }}">Open case</a>
+              {% if r.status == 'pending' %}
+                <form method="post" action="{{ url_for('doctor.referral_status', referral_id=r.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="status" value="accepted">
+                  <button class="btn btn-sm btn-primary">Accept</button>
+                </form>
+              {% elif r.status == 'accepted' %}
+                <form method="post" action="{{ url_for('doctor.referral_status', referral_id=r.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="status" value="completed">
+                  <button class="btn btn-sm btn-success">Mark completed</button>
+                </form>
+              {% endif %}
+            </div>
+          </div>
+        {% else %}
+          <p class="text-muted mb-0">No incoming referrals.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card h-100"><div class="card-header">Outgoing — sent by you</div>
+      <div class="card-body">
+        {% for r in outgoing %}
+          <div class="border-bottom py-3">
+            <div class="d-flex justify-content-between align-items-start">
+              <div>
+                <strong>{{ r.screening.patient.full_name }}</strong>
+                {{ grade_badge(r.screening.overall_grade) }}
+                <div class="small text-muted">
+                  To Dr {{ r.to_doctor.full_name }} · {{ r.created_at.strftime('%d %b %Y') }} ·
+                  urgency: {{ r.urgency }}
+                </div>
+                <div class="small mt-1">{{ r.reason }}</div>
+              </div>
+              <div class="text-end">{{ status_badge(r.status) }}</div>
+            </div>
+            <a class="btn btn-sm btn-outline-primary mt-2"
+               href="{{ url_for('doctor.screening_detail', screening_id=r.screening_id) }}">Open case</a>
+          </div>
+        {% else %}
+          <p class="text-muted mb-0">You haven't sent any referrals.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

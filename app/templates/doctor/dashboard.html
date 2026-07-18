@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% from "shared/_macros.html" import grade_badge, severity_dots, status_badge %}
+{% block title %}Doctor dashboard — PerceptronCare{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+  <div>
+    <h1 class="page-title">Welcome, Dr {{ current_user.full_name.split()[-1] }}</h1>
+    <p class="page-sub">{{ current_user.specialty or 'General practice' }}{{ ' · ' ~ current_user.hospital if current_user.hospital }}</p>
+  </div>
+  <a class="btn btn-amber" href="{{ url_for('doctor.queue') }}">Open review queue</a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3"><div class="card stat-card">
+    <span class="stat-label"><span class="ring amber"></span>Awaiting review</span>
+    <span class="stat-number">{{ pending_review }}</span>
+  </div></div>
+  <div class="col-6 col-lg-3"><div class="card stat-card">
+    <span class="stat-label"><span class="ring"></span>Appointments today</span>
+    <span class="stat-number">{{ my_appts_today }}</span>
+  </div></div>
+  <div class="col-6 col-lg-3"><div class="card stat-card">
+    <span class="stat-label"><span class="ring"></span>Booking requests</span>
+    <span class="stat-number">{{ requested }}</span>
+  </div></div>
+  <div class="col-6 col-lg-3"><div class="card stat-card">
+    <span class="stat-label"><span class="ring red"></span>Incoming referrals</span>
+    <span class="stat-number">{{ referrals_in }}</span>
+  </div></div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-7">
+    <div class="card h-100"><div class="card-header">Review queue — newest first</div>
+      <div class="table-responsive"><table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Patient</th><th>Result</th><th>Severity</th><th>Source</th><th></th></tr></thead>
+        <tbody>
+        {% for s in queue %}
+          <tr>
+            <td>{{ s.patient.full_name }}<br><span class="mono text-muted">{{ s.patient.patient_code }}</span></td>
+            <td>{{ grade_badge(s.overall_grade) }}</td>
+            <td>{{ severity_dots(s.overall_grade) }}</td>
+            <td class="small text-muted">{{ s.source }}</td>
+            <td><a class="btn btn-sm btn-outline-primary" href="{{ url_for('doctor.screening_detail', screening_id=s.id) }}">Review</a></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" class="text-muted text-center py-4">Nothing waiting for review — nice work.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card h-100"><div class="card-header">Disease status — all screenings</div>
+      <div class="card-body"><canvas data-chart="doughnut" height="200"
+        data-labels='{{ grade_labels | tojson }}' data-values='{{ grade_series | tojson }}'></canvas></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card"><div class="card-header">Upcoming appointments</div>
+      <div class="table-responsive"><table class="table align-middle mb-0">
+        <thead><tr><th>Date</th><th>Patient</th><th>Urgency</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for a in upcoming %}
+          <tr>
+            <td class="mono small">{{ a.date.strftime('%d %b') }} {{ a.time.strftime('%H:%M') }}</td>
+            <td>{{ a.patient.full_name }}</td>
+            <td class="small">{{ a.urgency }}</td>
+            <td>{{ status_badge(a.status) }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="4" class="text-muted text-center py-4">No upcoming appointments.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card"><div class="card-header">Latest referrals to you</div>
+      <div class="card-body">
+        {% for r in incoming_refs %}
+          <div class="d-flex justify-content-between border-bottom py-2 small">
+            <div>
+              <strong>{{ r.screening.patient.full_name }}</strong>
+              — from Dr {{ r.from_doctor.full_name }}<br>
+              <span class="text-muted">{{ r.reason | truncate(70) }}</span>
+            </div>
+            <div class="text-end">{{ status_badge(r.status) }}<br><span class="text-muted">{{ r.urgency }}</span></div>
+          </div>
+        {% else %}
+          <p class="text-muted mb-0">No referrals yet.</p>
+        {% endfor %}
+        <a class="small d-inline-block mt-2" href="{{ url_for('doctor.referrals') }}">All referrals →</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

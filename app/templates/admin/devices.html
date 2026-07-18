@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Edge devices — PerceptronCare{% endblock %}
+{% block content %}
+<h1 class="page-title">Edge devices</h1>
+<p class="page-sub">Phones with ophthalmoscope adapters that send images straight to the platform</p>
+
+{% if new_key %}
+<div class="alert alert-success">
+  <strong>Device API key — copy it now, it will never be shown again:</strong>
+  <div class="mono mt-1 p-2 bg-white border rounded" style="word-break: break-all;">{{ new_key }}</div>
+  <div class="small mt-2">
+    Use it as a Bearer token: <span class="mono">Authorization: Bearer &lt;key&gt;</span>
+    against <span class="mono">POST /api/v1/edge/screenings</span>.
+  </div>
+  <div class="small mt-2">
+    Or open the phone capture page with the key prefilled (open on the clinic phone):
+    <a class="d-block mono mt-1" href="{{ url_for('edge_api.capture_page', key=new_key) }}"
+       target="_blank" rel="noopener">{{ url_for('edge_api.capture_page', key=new_key, _external=True) }}</a>
+    <span class="text-muted">Prefer sharing the key out-of-band and letting the operator paste it, rather than emailing this full link.</span>
+  </div>
+</div>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card"><div class="card-header">Register a device</div>
+      <div class="card-body">
+        <form method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-3">
+            <label class="form-label">Device name *</label>
+            <input class="form-control" name="name" required
+                   placeholder="e.g. Clinic 3 — ophthalmoscope phone">
+          </div>
+          <button class="btn btn-primary">Generate API key</button>
+        </form>
+        <hr>
+        <p class="small text-muted mb-0">
+          Keys are stored hashed — like passwords. If a key is lost or leaked,
+          revoke the device and register it again.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card"><div class="card-header">Registered devices</div>
+      <div class="table-responsive"><table class="table align-middle mb-0">
+        <thead><tr>
+          <th>Name</th><th>Key prefix</th><th>Registered by</th>
+          <th>Last seen</th><th>Status</th><th></th>
+        </tr></thead>
+        <tbody>
+        {% for d in devices %}
+          <tr>
+            <td>{{ d.name }}</td>
+            <td class="mono small">{{ d.key_prefix }}…</td>
+            <td class="small">{{ d.owner.full_name if d.owner else '—' }}</td>
+            <td class="small text-muted">{{ d.last_seen.strftime('%d %b %Y %H:%M') if d.last_seen else 'never' }}</td>
+            <td>
+              {% if d.is_active %}<span class="badge text-bg-success">active</span>
+              {% else %}<span class="badge text-bg-dark">revoked</span>{% endif %}
+            </td>
+            <td>
+              <div class="d-flex gap-1 flex-wrap">
+                <form method="post" action="{{ url_for('admin.device_toggle', device_id=d.id) }}"
+                      {% if d.is_active %}data-confirm="Revoke this device's key? It will stop working immediately."{% endif %}>
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="btn btn-sm {{ 'btn-outline-danger' if d.is_active else 'btn-outline-secondary' }}">
+                    {{ 'Revoke' if d.is_active else 'Re-activate' }}</button>
+                </form>
+                <form method="post" action="{{ url_for('admin.device_delete', device_id=d.id) }}"
+                      data-confirm="Delete “{{ d.name }}” permanently? Its past screenings are kept but the device and its key are removed. This cannot be undone.">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="btn btn-sm btn-danger">Delete</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="text-muted text-center py-4">No devices registered yet.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+</div>
+{% endblock %}

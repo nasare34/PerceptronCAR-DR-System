@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% from "shared/_macros.html" import grade_badge, severity_dots, status_badge %}
+{% block title %}Edge devices — PerceptronCare{% endblock %}
+{% block content %}
+<h1 class="page-title">Edge devices</h1>
+<p class="page-sub">Screen a patient straight from a phone mounted on an ophthalmoscope —
+  images are graded and land in the review queue automatically</p>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card mb-3">
+      <div class="card-header">Edge screenings for your patients</div>
+      <div class="table-responsive"><table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Ref</th><th>Date</th><th>Patient</th><th>Overall</th>
+          <th>Severity</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        {% for s in edge_screenings %}
+          <tr>
+            <td class="mono small">{{ s.reference }}</td>
+            <td class="small">{{ s.created_at.strftime('%d %b %y %H:%M') }}</td>
+            <td>{{ s.patient.full_name }}</td>
+            <td>{{ grade_badge(s.overall_grade) }}</td>
+            <td>{{ severity_dots(s.overall_grade) }}</td>
+            <td>{{ status_badge(s.status) }}</td>
+            <td><a class="btn btn-sm btn-outline-primary"
+                   href="{{ url_for('healthworker.screening_detail', screening_id=s.id) }}">Open</a></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7" class="text-muted text-center py-4">
+            No edge screenings yet for patients you registered.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">Registered devices</div>
+      <div class="card-body">
+        {% for d in devices %}
+          <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+            <div>
+              <strong>{{ d.name }}</strong>
+              <span class="mono small text-muted">{{ d.key_prefix }}…</span>
+            </div>
+            <div class="text-end small text-muted">
+              last seen {{ d.last_seen.strftime('%d %b %H:%M') if d.last_seen else 'never' }}
+            </div>
+          </div>
+        {% else %}
+          <p class="text-muted mb-0">No active devices. Ask your admin to register one
+            under <em>Admin → Edge devices</em> and share its API key with the phone operator.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header">How to screen from a phone</div>
+      <div class="card-body">
+        <div class="alert alert-info small">
+          <strong>Quickest option:</strong> open the phone capture page, paste a device
+          key, and screen straight from the phone camera — no login needed.
+          <a class="d-inline-block mt-2 btn btn-sm btn-primary"
+             href="{{ url_for('edge_api.capture_page') }}" target="_blank" rel="noopener">
+            Open phone capture page →</a>
+          <div class="mt-1">On the clinic phone, browse to
+            <span class="mono">{{ api_base }}/capture</span></div>
+        </div>
+        <ol class="small ps-3 mb-3">
+          <li class="mb-2">Register the patient here first, so the phone can reference
+            their <span class="mono">patient code</span>.</li>
+          <li class="mb-2">Your admin registers the device and gives the phone its one-time
+            API key (starts with <span class="mono">pcare_</span>).</li>
+          <li class="mb-2">On the phone, open the capture page, paste the key, verify the
+            patient, capture both eyes, submit. Results appear here and in the doctors' queue.</li>
+        </ol>
+        <div class="text-muted small mb-1">Endpoint</div>
+        <div class="mono small p-2 bg-light border rounded mb-3" style="word-break:break-all;">
+          POST {{ api_base }}/screenings
+        </div>
+        <div class="text-muted small mb-1">Example (command line)</div>
+        <pre class="small p-2 bg-light border rounded" style="white-space:pre-wrap;word-break:break-all;">curl -X POST {{ api_base }}/screenings \
+  -H "Authorization: Bearer pcare_YOUR_KEY" \
+  -F "patient_code=PC-000001" \
+  -F "left_image=@left.jpg" \
+  -F "right_image=@right.jpg"</pre>
+        <p class="small text-muted mb-0">
+          A ready-made helper is included in the project at
+          <span class="mono">scripts/edge_client_example.py</span>.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

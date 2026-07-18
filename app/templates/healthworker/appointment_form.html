@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Book appointment — PerceptronCare{% endblock %}
+{% block content %}
+<h1 class="page-title">Book appointment</h1>
+<p class="page-sub">Pick an available doctor; they'll confirm the slot.</p>
+
+<form method="post" class="card p-4" style="max-width:640px">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if screening %}
+    <div class="alert alert-secondary py-2">Linked to screening
+      <span class="mono">{{ screening.reference }}</span> — {{ screening.patient.full_name }}</div>
+  {% endif %}
+
+  <div class="mb-3">
+    <label class="form-label">Patient</label>
+    <select class="form-select" name="patient_id" {{ 'disabled' if screening }} required>
+      {% if screening %}
+        <option value="{{ screening.patient_id }}" selected>{{ screening.patient.full_name }}</option>
+      {% else %}
+        <option value="">Choose a patient…</option>
+        {% for p in patients_list %}<option value="{{ p.id }}">{{ p.full_name }} — {{ p.patient_code }}</option>{% endfor %}
+      {% endif %}
+    </select>
+    {% if screening %}<input type="hidden" name="patient_id" value="{{ screening.patient_id }}">{% endif %}
+  </div>
+
+  <div class="mb-3">
+    <label class="form-label">Available doctor</label>
+    <select class="form-select" name="doctor_id" required>
+      <option value="">Choose a doctor…</option>
+      {% for d in doctors %}
+        {% set st = d.availability or 'available' %}
+        <option value="{{ d.id }}" {{ 'disabled' if st != 'available' }}>
+          Dr {{ d.full_name }} — {{ d.specialty or 'General' }}{{ ' · ' ~ d.hospital if d.hospital }}
+          {{ '' if st == 'available' else ' [' ~ AVAILABILITY_META[st].label ~ ']' }}</option>
+      {% endfor %}
+    </select>
+    <div class="form-text">
+      Doctors set their own status —
+      {% for key, meta in AVAILABILITY_META.items() %}
+        <span class="badge text-bg-{{ meta.badge }}">{{ meta.label }}</span>
+      {% endfor %}
+      — only <strong>Available</strong> doctors can receive new bookings.
+    </div>
+    {% if not doctors %}<div class="form-text text-danger">No approved doctors are available yet — ask your admin.</div>{% endif %}
+  </div>
+
+  <div class="row">
+    <div class="col-6 mb-3"><label class="form-label">Date</label>
+      <input class="form-control" type="date" name="date" required></div>
+    <div class="col-6 mb-3"><label class="form-label">Time</label>
+      <input class="form-control" type="time" name="time" required></div>
+  </div>
+
+  <div class="mb-3">
+    <label class="form-label">Urgency</label>
+    <select class="form-select" name="urgency">
+      <option value="routine">Routine</option>
+      <option value="urgent" {{ 'selected' if screening and screening.overall_grade in ['Severe'] }}>Urgent</option>
+      <option value="emergency" {{ 'selected' if screening and screening.overall_grade == 'Proliferate_DR' }}>Emergency</option>
+    </select>
+  </div>
+
+  <div class="mb-4">
+    <label class="form-label">Reason</label>
+    <textarea class="form-control" name="reason" rows="3" placeholder="e.g. Referable DR on screening — needs dilated exam">{% if screening %}AI screening graded {{ screening.grade_meta.label }} — {{ screening.recommendation }}{% endif %}</textarea>
+  </div>
+
+  <div class="d-flex gap-2">
+    <button class="btn btn-primary">Request appointment</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('healthworker.appointments') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

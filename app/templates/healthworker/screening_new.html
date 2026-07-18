@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}New screening — PerceptronCare{% endblock %}
+{% block content %}
+<h1 class="page-title">New screening</h1>
+<p class="page-sub">Capture or upload the left eye first, then the right. The model grades each fundus image separately.</p>
+
+<div class="card p-4" style="max-width:920px" data-modes>
+  <div class="mode-tabs">
+    <button type="button" class="mode-tab active" data-mode-tab="upload"><span class="dot"></span>Upload files</button>
+    <button type="button" class="mode-tab" data-mode-tab="camera"><span class="dot"></span>Use camera</button>
+    <button type="button" class="mode-tab" data-mode-tab="edge"><span class="dot"></span>Edge device</button>
+  </div>
+
+  <form method="post" enctype="multipart/form-data"
+        {% if patient %}action="{{ url_for('healthworker.screening_new', patient_id=patient.id) }}"{% endif %}>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="mb-4" style="max-width:420px">
+      <label class="form-label">Patient</label>
+      {% if patient %}
+        <input class="form-control" value="{{ patient.full_name }} ({{ patient.patient_code }})" disabled>
+      {% else %}
+        <select class="form-select" name="patient_id" required>
+          <option value="">Choose a patient…</option>
+          {% for p in patients_list %}
+            <option value="{{ p.id }}">{{ p.full_name }} — {{ p.patient_code }}</option>
+          {% endfor %}
+        </select>
+        <div class="form-text">Not registered yet? <a href="{{ url_for('healthworker.patient_new') }}">Register the patient first</a>.</div>
+      {% endif %}
+    </div>
+
+    <div data-mode-panel="upload">
+      <div class="row g-3 mb-4">
+        <div class="col-md-6">
+          <div class="eye-upload">
+            <strong>Left eye (OS)</strong>
+            <p class="text-muted small mb-2">JPG, PNG or TIFF · max 16 MB</p>
+            <input class="form-control" type="file" name="left_image" id="left_image"
+                   accept="image/*" required data-preview="preview-left">
+            <img id="preview-left" class="preview" alt="Left eye preview">
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="eye-upload">
+            <strong>Right eye (OD)</strong>
+            <p class="text-muted small mb-2">JPG, PNG or TIFF · max 16 MB</p>
+            <input class="form-control" type="file" name="right_image" id="right_image"
+                   accept="image/*" required data-preview="preview-right">
+            <img id="preview-right" class="preview" alt="Right eye preview">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div data-mode-panel="camera" hidden>
+      <p class="text-muted small mb-3">
+        Point the phone (with its fundus adapter) at the eye, then tap <em>Capture</em>.
+        Use <em>Flip camera</em> to switch between front and back cameras. The captured
+        image is attached to this screening automatically.
+      </p>
+      <div class="row g-3 mb-4">
+        <div class="col-md-6">
+          <strong class="d-block mb-2">Left eye (OS)</strong>
+          <div class="cam" data-camera="left_image">
+            <video playsinline muted autoplay></video>
+            <img data-shot-preview hidden alt="Left eye capture">
+            <div class="cam-controls">
+              <button type="button" class="btn btn-amber btn-sm" data-shoot>Capture</button>
+              <button type="button" class="btn btn-outline-secondary btn-sm" data-retake hidden>Retake</button>
+              <button type="button" class="btn btn-outline-secondary btn-sm" data-flip>Flip camera</button>
+            </div>
+            <div class="cam-error" data-cam-error hidden></div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <strong class="d-block mb-2">Right eye (OD)</strong>
+          <div class="cam" data-camera="right_image">
+            <video playsinline muted autoplay></video>
+            <img data-shot-preview hidden alt="Right eye capture">
+            <div class="cam-controls">
+              <button type="button" class="btn btn-amber btn-sm" data-shoot>Capture</button>
+              <button type="button" class="btn btn-outline-secondary btn-sm" data-retake hidden>Retake</button>
+              <button type="button" class="btn btn-outline-secondary btn-sm" data-flip>Flip camera</button>
+            </div>
+            <div class="cam-error" data-cam-error hidden></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="d-flex gap-2 align-items-center">
+      <button class="btn btn-amber">Run AI grading</button>
+      <span class="text-muted small">Takes a few seconds per image.</span>
+    </div>
+  </form>
+
+  <div data-mode-panel="edge" hidden class="edge-panel">
+    <p class="text-muted small mb-3">
+      An edge device is a phone or relay that submits screenings automatically
+      through the secure API, without anyone logging into this web app. Two ways
+      to use it:
+    </p>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <div class="border rounded p-3 h-100">
+          <strong>Phone capture page</strong>
+          <p class="small text-muted">Open a dedicated capture page on the phone using a
+            device key — live camera for both eyes, then submit. No login needed.</p>
+          <a class="btn btn-outline-primary btn-sm" href="{{ url_for('healthworker.edge') }}">
+            Go to Edge devices &rarr;</a>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="border rounded p-3 h-100">
+          <strong>Programmatic device</strong>
+          <p class="small text-muted mb-1">Post both eyes to the API with a Bearer key:</p>
+          <pre class="small bg-light border rounded p-2 mb-0">POST /api/v1/edge/screenings
+Authorization: Bearer pcare_...
+fields: patient_code, left_image, right_image</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/app.js') }}"></script>{% endblock %}
